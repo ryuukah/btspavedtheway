@@ -1,294 +1,246 @@
-const form = document.getElementById('search-form');
-const input = document.getElementById('search-input');
-const mode = document.getElementById('search-mode');
-const clearButton = document.getElementById('clear-button');
-const suggestions = document.getElementById('suggestions');
-const answer = document.getElementById('answer');
-const answerTitle = document.getElementById('answer-title');
-const answerText = document.getElementById('answer-text');
-const answerLink = document.getElementById('answer-link');
-const status = document.getElementById('status');
-
-let debounceTimer;
-let currentResults = [];
-let requestNumber = 0;
-
-function setStatus(message = '') {
-  status.textContent = message;
+* {
+  box-sizing: border-box;
 }
 
-function hideSuggestions() {
-  suggestions.hidden = true;
-  suggestions.replaceChildren();
-  currentResults = [];
+:root {
+  --blue-border: #b8d2f5;
+  --blue-glow: rgba(174, 205, 247, 0.22);
+  --blue-focus: #7fa9e8;
+  --gray: #9699a1;
+  --text: #6f7784;
 }
 
-function cleanSnippet(html) {
-  const temporary = document.createElement('div');
-  temporary.innerHTML = html || '';
-
-  return temporary.textContent || temporary.innerText || '';
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-// Detect possible fictional topics using Wikipedia article snippets.
-function isLikelyFictional(result) {
-  const text = (result.title + ' ' + result.snippet).toLowerCase();
-
-  const fictionHints = [
-    'fictional',
-    'fiction',
-    'character',
-    'anime',
-    'manga',
-    'novel',
-    'comic book',
-    'superhero',
-    'supervillain',
-    'video game character',
-    'television series',
-    'film character',
-    'mythical',
-    'imaginary',
-    'fantasy',
-    'story',
-    'pokemon',
-    'pokémon'
-  ];
-
-  return fictionHints.some(hint => text.includes(hint));
+.search-wrap {
+  width: min(100% - 28px, 650px);
+  margin: 22px auto;
+  position: relative;
 }
 
-function renderSuggestions(results) {
-  currentResults = results;
-  suggestions.replaceChildren();
-
-  results.slice(0, 6).forEach((result, index) => {
-    const button = document.createElement('button');
-
-    button.type = 'button';
-    button.className = 'suggestion';
-    button.setAttribute('role', 'option');
-
-    const title = document.createElement('strong');
-    title.textContent = result.title;
-
-    const description = document.createElement('small');
-    description.textContent = result.snippet || 'Wikipedia article';
-
-    button.append(title, description);
-
-    button.addEventListener('click', () => {
-      chooseResult(index);
-    });
-
-    suggestions.appendChild(button);
-  });
-
-  suggestions.hidden = results.length === 0;
+#search-form {
+  margin: 0;
 }
 
-async function searchWikipedia(query) {
-  const thisRequest = ++requestNumber;
+.search-box {
+  width: 100%;
+  padding: 9px 17px;
 
-  setStatus('Searching…');
+  border: 2px solid var(--blue-border);
+  border-radius: 20px;
 
-  const url =
-    'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='
-    + encodeURIComponent(query)
-    + '&format=json&origin=*&srlimit=10';
+  background: #ffffff;
 
-  try {
-    const response = await fetch(url);
+  box-shadow: 0 0 0 7px var(--blue-glow);
 
-    if (!response.ok) {
-      throw new Error('Search request failed');
-    }
-
-    const data = await response.json();
-
-    if (thisRequest !== requestNumber) {
-      return;
-    }
-
-    let results = (data.query?.search || []).map(item => ({
-      title: item.title,
-      snippet: cleanSnippet(item.snippet)
-    }));
-
-    // Search mode filtering.
-    if (mode.value === 'fictional') {
-      const filtered = results.filter(isLikelyFictional);
-
-      // If the filter is too strict, retain Wikipedia matches.
-      results = filtered.length ? filtered : results;
-    } else if (mode.value === 'real') {
-      results = results.filter(result => !isLikelyFictional(result));
-    }
-
-    renderSuggestions(results.slice(0, 6));
-
-    if (results.length) {
-      setStatus(
-        'Select a result to show its answer in the search bar.'
-      );
-    } else {
-      setStatus(
-        'No results found. Try a different phrase or choose All topics.'
-      );
-    }
-
-  } catch (error) {
-    if (thisRequest === requestNumber) {
-      hideSuggestions();
-
-      setStatus(
-        'Could not connect to Wikipedia. Check your internet connection and try again.'
-      );
-    }
-  }
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-async function chooseResult(index = 0) {
-  const result = currentResults[index];
+.search-box:focus-within {
+  border-color: var(--blue-focus);
 
-  if (!result) {
-    return;
-  }
-
-  // The selected topic is displayed directly in the search bar.
-  input.value = result.title;
-
-  clearButton.hidden = false;
-  hideSuggestions();
-
-  answer.hidden = true;
-  setStatus('Loading answer…');
-
-  const encodedTitle = encodeURIComponent(
-    result.title.replace(/ /g, '_')
-  );
-
-  const summaryUrl =
-    'https://en.wikipedia.org/api/rest_v1/page/summary/'
-    + encodedTitle;
-
-  try {
-    const response = await fetch(summaryUrl);
-
-    if (!response.ok) {
-      throw new Error('Summary unavailable');
-    }
-
-    const data = await response.json();
-
-    answerTitle.textContent = data.title || result.title;
-
-    answerText.textContent =
-      data.extract ||
-      result.snippet ||
-      'No summary is available for this topic.';
-
-    answerLink.href =
-      data.content_urls?.desktop?.page ||
-      'https://en.wikipedia.org/wiki/' + encodedTitle;
-
-    answer.hidden = false;
-
-    setStatus('');
-
-  } catch (error) {
-    // Show the available search snippet if the summary API fails.
-    answerTitle.textContent = result.title;
-
-    answerText.textContent =
-      result.snippet ||
-      'Open the article to read more.';
-
-    answerLink.href =
-      'https://en.wikipedia.org/wiki/' + encodedTitle;
-
-    answer.hidden = false;
-
-    setStatus(
-      'Showing the search snippet because the full summary could not be loaded.'
-    );
-  }
+  box-shadow: 0 0 0 7px rgba(151, 190, 243, 0.27);
 }
 
-function startSearch() {
-  const query = input.value.trim();
+.search-line {
+  min-height: 48px;
 
-  answer.hidden = true;
-  setStatus('');
+  display: flex;
+  align-items: center;
 
-  if (query.length < 2) {
-    hideSuggestions();
-    return;
-  }
-
-  clearTimeout(debounceTimer);
-
-  debounceTimer = setTimeout(() => {
-    searchWikipedia(query);
-  }, 250);
+  gap: 12px;
 }
 
-input.addEventListener('input', () => {
-  clearButton.hidden = !input.value.trim();
+.search-icon {
+  flex: 0 0 30px;
 
-  startSearch();
-});
+  width: 30px;
+  height: 30px;
 
-// Re-search when the selected topic type changes.
-mode.addEventListener('change', () => {
-  if (input.value.trim().length >= 2) {
-    searchWikipedia(input.value.trim());
+  fill: none;
+
+  stroke: var(--gray);
+  stroke-width: 2.6;
+
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#search-input {
+  min-width: 0;
+  width: 100%;
+
+  border: 0;
+  outline: 0;
+
+  background: transparent;
+
+  color: var(--text);
+
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 400;
+
+  padding: 0;
+
+  appearance: none;
+}
+
+#search-input::placeholder {
+  color: var(--gray);
+  opacity: 1;
+}
+
+#search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+#clear-button {
+  border: 0;
+
+  background: transparent;
+
+  color: var(--blue-focus);
+
+  font-size: 27px;
+  line-height: 1;
+
+  cursor: pointer;
+
+  padding: 0 2px;
+}
+
+.suggestions {
+  margin: 4px 0 2px;
+
+  border-top: 1px solid #edf3fc;
+
+  overflow: hidden;
+}
+
+.suggestion {
+  display: block;
+
+  width: 100%;
+
+  border: 0;
+  border-bottom: 1px solid #edf3fc;
+
+  background: #ffffff;
+
+  color: #7b8492;
+
+  text-align: left;
+
+  padding: 10px 8px;
+
+  cursor: pointer;
+
+  font-size: 14px;
+}
+
+.suggestion:last-child {
+  border-bottom: 0;
+}
+
+.suggestion:hover,
+.suggestion:focus {
+  background: #f3f8ff;
+  outline: none;
+}
+
+.suggestion strong {
+  color: #789ed5;
+  font-weight: 600;
+}
+
+.suggestion small {
+  display: block;
+
+  margin-top: 3px;
+
+  color: #9ba3af;
+
+  line-height: 1.35;
+}
+
+.answer {
+  border-top: 1px solid #edf3fc;
+
+  margin: 5px 0 2px;
+
+  padding: 12px 8px 6px;
+
+  color: var(--text);
+
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.answer-title {
+  color: var(--blue-focus);
+
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.answer p {
+  margin: 7px 0 9px;
+}
+
+.answer a {
+  color: var(--blue-focus);
+
+  text-decoration: none;
+}
+
+.answer a:hover {
+  text-decoration: underline;
+}
+
+.status {
+  margin: 12px 5px 0;
+
+  color: #a1a8b2;
+
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+
+  .search-wrap {
+    width: calc(100% - 24px);
+    margin: 18px auto;
   }
-});
 
-// Enter selects the first result.
-form.addEventListener('submit', event => {
-  event.preventDefault();
+  .search-box {
+    padding: 7px 12px;
 
-  clearTimeout(debounceTimer);
+    border-radius: 17px;
 
-  if (currentResults.length) {
-    chooseResult(0);
-  } else if (input.value.trim().length >= 2) {
-    searchWikipedia(input.value.trim());
-  }
-});
-
-input.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    hideSuggestions();
+    box-shadow: 0 0 0 5px var(--blue-glow);
   }
 
-  if (event.key === 'ArrowDown' && currentResults.length) {
-    event.preventDefault();
-
-    suggestions.querySelector('button')?.focus();
+  .search-line {
+    min-height: 42px;
+    gap: 9px;
   }
-});
 
-// Clear search.
-clearButton.addEventListener('click', () => {
-  input.value = '';
+  .search-icon {
+    flex-basis: 26px;
 
-  clearButton.hidden = true;
-
-  hideSuggestions();
-
-  answer.hidden = true;
-
-  setStatus('');
-
-  input.focus();
-});
-
-// Close suggestions when clicking outside.
-document.addEventListener('click', event => {
-  if (!event.target.closest('.search-wrap')) {
-    hideSuggestions();
+    width: 26px;
+    height: 26px;
   }
-});
+
+  #search-input {
+    font-size: 21px;
+  }
+}
