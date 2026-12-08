@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soft Blue Search</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="search-wrap">
+    <form id="search-form" role="search">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="7.2"></circle>
+          <path d="M16.2 16.2 21 21"></path>
+        </svg>
+
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search real or fictional topics"
+          autocomplete="off"
+          aria-label="Search topics"
+        >
+
+        <button id="clear-button" type="button" aria-label="Clear search" hidden>×</button>
+      </div>
+
+      <div class="mode-row">
+        <label for="search-mode">Search type</label>
+
+        <select id="search-mode">
+          <option value="all">All topics</option>
+          <option value="real">Real topics</option>
+          <option value="fictional">Fictional topics</option>
+        </select>
+      </div>
+    </form>
+
+    <div id="suggestions" class="suggestions" role="listbox" hidden></div>
+
+    <section id="answer" class="answer" aria-live="polite" hidden>
+      <div class="answer-title" id="answer-title"></div>
+
+      <p id="answer-text"></p>
+
+      <a id="answer-link" href="#" target="_blank" rel="noopener noreferrer">
+        Read more ↗
+      </a>
+    </section>
+
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <p class="credit">
+      Search powered by Wikipedia · Real and fictional topics
+    </p>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
