@@ -1,3 +1,4 @@
+
 * {
   box-sizing: border-box;
 }
@@ -23,15 +24,13 @@ body {
   margin: 22px auto;
 }
 
+#search-form {
+  margin: 0;
+}
+
 .search-box {
   width: 100%;
-  min-height: 62px;
   padding: 8px 17px;
-
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
 
   border: 2px solid var(--blue-border);
   border-radius: 20px;
@@ -51,6 +50,14 @@ body {
   box-shadow: 0 0 0 7px rgba(151, 190, 243, 0.27);
 }
 
+.search-line {
+  min-height: 48px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .search-icon {
   flex: 0 0 30px;
 
@@ -66,21 +73,20 @@ body {
 }
 
 #search-input {
-  flex: 1 1 150px;
+  flex: 1;
   min-width: 0;
+  width: 100%;
 
   border: 0;
   outline: 0;
 
   background: transparent;
-
   color: var(--text);
 
   font-size: clamp(20px, 3vw, 28px);
   font-weight: 400;
 
   padding: 0;
-
   appearance: none;
 }
 
@@ -93,22 +99,23 @@ body {
   display: none;
 }
 
-/* Answer occupies the same place as the input */
+/* The answer occupies the original input's position */
 
 .inline-answer {
-  flex: 1 1 200px;
+  flex: 1;
   min-width: 0;
 
   color: var(--text);
 
   font-size: 17px;
-  line-height: 1.45;
+  line-height: 1.4;
 
   overflow-wrap: anywhere;
 }
 
 .inline-answer a {
   color: var(--blue-focus);
+
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -129,18 +136,15 @@ body {
   line-height: 1;
 
   cursor: pointer;
-
   padding: 0 2px;
 }
 
-/* Online results are contained inside the same outlined search box */
+/* Online results stay inside the same blue outline */
 
 .results {
-  flex: 1 0 100%;
-  width: 100%;
-
   border-top: 1px solid #edf3fc;
 
+  margin: 5px 0 2px;
   padding: 7px 4px 2px;
 }
 
@@ -161,7 +165,6 @@ body {
   padding: 10px 5px;
 
   cursor: pointer;
-
   font-size: 14px;
 }
 
@@ -169,15 +172,16 @@ body {
   border-bottom: 0;
 }
 
-.result-item:hover {
+.result-item:hover,
+.result-item:focus {
   background: #f3f8ff;
+  outline: none;
 }
 
 .result-item strong {
   display: block;
 
   color: #789ed5;
-
   font-weight: 600;
 }
 
@@ -187,7 +191,6 @@ body {
   margin-top: 3px;
 
   color: #9ba3af;
-
   line-height: 1.4;
 }
 
@@ -198,13 +201,15 @@ body {
   }
 
   .search-box {
-    min-height: 54px;
     padding: 7px 12px;
-    gap: 9px;
-
     border-radius: 17px;
 
     box-shadow: 0 0 0 5px var(--blue-glow);
+  }
+
+  .search-line {
+    min-height: 42px;
+    gap: 9px;
   }
 
   .search-icon {
