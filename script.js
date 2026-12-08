@@ -1,246 +1,314 @@
-* {
-  box-sizing: border-box;
+const form = document.getElementById('search-form');
+const input = document.getElementById('search-input');
+const clearButton = document.getElementById('clear-button');
+
+const suggestions = document.getElementById('suggestions');
+
+const answer = document.getElementById('answer');
+const answerTitle = document.getElementById('answer-title');
+const answerText = document.getElementById('answer-text');
+const answerLink = document.getElementById('answer-link');
+
+const status = document.getElementById('status');
+
+// Custom pages
+const pageRoutes = {
+  tomodachi: 'https://app.notion.com/p/3bf13bc2724c807e8935ee1e725bd700',
+
+  reality: 'reality.html'
+};
+
+let debounceTimer;
+let currentResults = [];
+let requestNumber = 0;
+
+function setStatus(message = '') {
+  status.textContent = message;
 }
 
-:root {
-  --blue-border: #b8d2f5;
-  --blue-glow: rgba(174, 205, 247, 0.22);
-  --blue-focus: #7fa9e8;
-  --gray: #9699a1;
-  --text: #6f7784;
+function hideSuggestions() {
+  suggestions.hidden = true;
+  suggestions.replaceChildren();
+  currentResults = [];
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-  background: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
+function cleanSnippet(html) {
+  const temporary = document.createElement('div');
+
+  temporary.innerHTML = html || '';
+
+  return temporary.textContent || temporary.innerText || '';
 }
 
-.search-wrap {
-  width: min(100% - 28px, 650px);
-  margin: 22px auto;
-  position: relative;
+// Display clickable search results inside the search bar.
+function renderSuggestions(results) {
+  currentResults = results;
+
+  suggestions.replaceChildren();
+
+  results.slice(0, 5).forEach((result, index) => {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.className = 'suggestion';
+    button.setAttribute('role', 'option');
+
+    const title = document.createElement('strong');
+    title.textContent = result.title;
+
+    const description = document.createElement('small');
+    description.textContent = result.snippet || 'Search result';
+
+    button.append(title, description);
+
+    button.addEventListener('click', () => {
+      chooseResult(index);
+    });
+
+    suggestions.appendChild(button);
+  });
+
+  suggestions.hidden = results.length === 0;
 }
 
-#search-form {
-  margin: 0;
-}
-
-.search-box {
-  width: 100%;
-  padding: 9px 17px;
-
-  border: 2px solid var(--blue-border);
-  border-radius: 20px;
-
-  background: #ffffff;
-
-  box-shadow: 0 0 0 7px var(--blue-glow);
-
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.search-box:focus-within {
-  border-color: var(--blue-focus);
-
-  box-shadow: 0 0 0 7px rgba(151, 190, 243, 0.27);
-}
-
-.search-line {
-  min-height: 48px;
-
-  display: flex;
-  align-items: center;
-
-  gap: 12px;
-}
-
-.search-icon {
-  flex: 0 0 30px;
-
-  width: 30px;
-  height: 30px;
-
-  fill: none;
-
-  stroke: var(--gray);
-  stroke-width: 2.6;
-
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#search-input {
-  min-width: 0;
-  width: 100%;
-
-  border: 0;
-  outline: 0;
-
-  background: transparent;
-
-  color: var(--text);
-
-  font-size: clamp(20px, 3vw, 28px);
-  font-weight: 400;
-
-  padding: 0;
-
-  appearance: none;
-}
-
-#search-input::placeholder {
-  color: var(--gray);
-  opacity: 1;
-}
-
-#search-input::-webkit-search-cancel-button {
-  display: none;
-}
-
-#clear-button {
-  border: 0;
-
-  background: transparent;
-
-  color: var(--blue-focus);
-
-  font-size: 27px;
-  line-height: 1;
-
-  cursor: pointer;
-
-  padding: 0 2px;
-}
-
-.suggestions {
-  margin: 4px 0 2px;
-
-  border-top: 1px solid #edf3fc;
-
-  overflow: hidden;
-}
-
-.suggestion {
-  display: block;
-
-  width: 100%;
-
-  border: 0;
-  border-bottom: 1px solid #edf3fc;
-
-  background: #ffffff;
-
-  color: #7b8492;
-
-  text-align: left;
-
-  padding: 10px 8px;
-
-  cursor: pointer;
-
-  font-size: 14px;
-}
-
-.suggestion:last-child {
-  border-bottom: 0;
-}
-
-.suggestion:hover,
-.suggestion:focus {
-  background: #f3f8ff;
-  outline: none;
-}
-
-.suggestion strong {
-  color: #789ed5;
-  font-weight: 600;
-}
-
-.suggestion small {
-  display: block;
-
-  margin-top: 3px;
-
-  color: #9ba3af;
-
-  line-height: 1.35;
-}
-
-.answer {
-  border-top: 1px solid #edf3fc;
-
-  margin: 5px 0 2px;
-
-  padding: 12px 8px 6px;
-
-  color: var(--text);
-
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.answer-title {
-  color: var(--blue-focus);
-
-  font-weight: 600;
-  font-size: 16px;
-}
-
-.answer p {
-  margin: 7px 0 9px;
-}
-
-.answer a {
-  color: var(--blue-focus);
-
-  text-decoration: none;
-}
-
-.answer a:hover {
-  text-decoration: underline;
-}
-
-.status {
-  margin: 12px 5px 0;
-
-  color: #a1a8b2;
-
-  font-size: 12px;
-}
-
-@media (max-width: 480px) {
-
-  .search-wrap {
-    width: calc(100% - 24px);
-    margin: 18px auto;
-  }
-
-  .search-box {
-    padding: 7px 12px;
-
-    border-radius: 17px;
-
-    box-shadow: 0 0 0 5px var(--blue-glow);
-  }
-
-  .search-line {
-    min-height: 42px;
-    gap: 9px;
-  }
-
-  .search-icon {
-    flex-basis: 26px;
-
-    width: 26px;
-    height: 26px;
-  }
-
-  #search-input {
-    font-size: 21px;
+// Search Wikipedia online for real and fictional topics.
+async function searchOnline(query) {
+  const thisRequest = ++requestNumber;
+
+  setStatus('Searching…');
+
+  const url =
+    'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='
+    + encodeURIComponent(query)
+    + '&format=json&origin=*&srlimit=6';
+
+  try {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error('Search failed');
+    }
+
+    const data = await response.json();
+
+    if (thisRequest !== requestNumber) {
+      return;
+    }
+
+    const results = (data.query?.search || []).map(item => ({
+      title: item.title,
+      snippet: cleanSnippet(item.snippet)
+    }));
+
+    // Add custom Notion/page results when the search matches them.
+    const normalizedQuery = query.trim().toLowerCase();
+
+    Object.keys(pageRoutes).forEach(key => {
+      if (normalizedQuery === key) {
+        results.unshift({
+          title: key.charAt(0).toUpperCase() + key.slice(1),
+          snippet: 'Click to open this page.'
+        });
+      }
+    });
+
+    renderSuggestions(results);
+
+    if (results.length) {
+      setStatus('Click a result to open it or show its answer.');
+    } else {
+      setStatus('No results found. Try another search.');
+    }
+
+  } catch (error) {
+    if (thisRequest === requestNumber) {
+      hideSuggestions();
+
+      setStatus(
+        'Search connection failed. Please check your internet connection.'
+      );
+    }
   }
 }
+
+// Open a custom page when its keyword is selected.
+function goToMappedPage(query, resultTitle = '') {
+  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedTitle = resultTitle.trim().toLowerCase();
+
+  for (const [key, destination] of Object.entries(pageRoutes)) {
+
+    if (
+      normalizedQuery === key ||
+      normalizedTitle === key ||
+      normalizedQuery.includes(key)
+    ) {
+      window.location.href = destination;
+
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// Display the answer inside the search bar.
+async function chooseResult(index = 0) {
+  const result = currentResults[index];
+
+  if (!result) {
+    return;
+  }
+
+  const typedQuery = input.value.trim();
+
+  // Tomodachi and other custom keywords navigate to their pages.
+  if (goToMappedPage(typedQuery, result.title)) {
+    return;
+  }
+
+  input.value = result.title;
+
+  clearButton.hidden = false;
+
+  hideSuggestions();
+
+  answer.hidden = true;
+
+  setStatus('Loading answer…');
+
+  const encodedTitle = encodeURIComponent(
+    result.title.replace(/ /g, '_')
+  );
+
+  const summaryUrl =
+    'https://en.wikipedia.org/api/rest_v1/page/summary/'
+    + encodedTitle;
+
+  try {
+    const response = await fetch(summaryUrl);
+
+    if (!response.ok) {
+      throw new Error('Summary unavailable');
+    }
+
+    const data = await response.json();
+
+    answerTitle.textContent = data.title || result.title;
+
+    answerText.textContent =
+      data.extract ||
+      result.snippet ||
+      'No summary is available.';
+
+    answerLink.href =
+      data.content_urls?.desktop?.page ||
+      'https://en.wikipedia.org/wiki/' + encodedTitle;
+
+    answer.hidden = false;
+
+    setStatus('');
+
+  } catch (error) {
+
+    answerTitle.textContent = result.title;
+
+    answerText.textContent =
+      result.snippet ||
+      'Open the article to read more.';
+
+    answerLink.href =
+      'https://en.wikipedia.org/wiki/' + encodedTitle;
+
+    answer.hidden = false;
+
+    setStatus('Showing the available search snippet.');
+  }
+}
+
+// Handle typing.
+function startSearch() {
+  const query = input.value.trim();
+
+  answer.hidden = true;
+
+  setStatus('');
+
+  if (query.length < 2) {
+    hideSuggestions();
+    return;
+  }
+
+  clearTimeout(debounceTimer);
+
+  debounceTimer = setTimeout(() => {
+    searchOnline(query);
+  }, 250);
+}
+
+input.addEventListener('input', () => {
+  clearButton.hidden = !input.value.trim();
+
+  startSearch();
+});
+
+// Press Enter to open custom pages or show the first answer.
+form.addEventListener('submit', event => {
+  event.preventDefault();
+
+  clearTimeout(debounceTimer);
+
+  const query = input.value.trim().toLowerCase();
+
+  // Direct navigation for exact custom page keywords.
+  if (pageRoutes[query]) {
+    window.location.href = pageRoutes[query];
+
+    return;
+  }
+
+  if (currentResults.length) {
+    chooseResult(0);
+
+  } else if (input.value.trim().length >= 2) {
+    searchOnline(input.value.trim());
+  }
+});
+
+// Keyboard controls.
+input.addEventListener('keydown', event => {
+
+  if (event.key === 'Escape') {
+    hideSuggestions();
+  }
+
+  if (event.key === 'ArrowDown' && currentResults.length) {
+    event.preventDefault();
+
+    suggestions.querySelector('button')?.focus();
+  }
+});
+
+// Clear the search bar.
+clearButton.addEventListener('click', () => {
+
+  input.value = '';
+
+  clearButton.hidden = true;
+
+  hideSuggestions();
+
+  answer.hidden = true;
+
+  setStatus('');
+
+  input.focus();
+});
+
+// Close suggestions when clicking outside.
+document.addEventListener('click', event => {
+
+  if (!event.target.closest('.search-wrap')) {
+    hideSuggestions();
+  }
+});
