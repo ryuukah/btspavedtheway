@@ -10,41 +10,33 @@
 
   <main class="search-wrap">
 
-    <form id="search-form" role="search">
+    <div class="search-box" id="search-box">
 
-      <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10.8" cy="10.8" r="7.2"></circle>
+        <path d="M16.2 16.2 21 21"></path>
+      </svg>
 
-        <div class="search-line">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="search. . ."
+        autocomplete="off"
+        aria-label="Search"
+      >
 
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.8" cy="10.8" r="7.2"></circle>
-            <path d="M16.2 16.2 21 21"></path>
-          </svg>
+      <div id="inline-answer" class="inline-answer" hidden></div>
 
-          <input
-            id="search-input"
-            type="search"
-            placeholder="search. . ."
-            autocomplete="off"
-            aria-label="Search"
-          >
+      <button
+        id="clear-button"
+        type="button"
+        aria-label="Clear search"
+        hidden
+      >×</button>
 
-          <button
-            id="clear-button"
-            type="button"
-            aria-label="Clear search"
-            hidden
-          >×</button>
+    </div>
 
-        </div>
-
-        <div id="results" class="results" hidden></div>
-
-      </div>
-
-    </form>
-
-    <p id="status" class="status" aria-live="polite"></p>
+    <div id="results" class="results" hidden></div>
 
   </main>
 
