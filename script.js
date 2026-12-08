@@ -1,8 +1,8 @@
-const form = document.getElementById('search-form');
 const input = document.getElementById('search-input');
+const answer = document.getElementById('inline-answer');
 const clearButton = document.getElementById('clear-button');
 const results = document.getElementById('results');
-const status = document.getElementById('status');
+const searchBox = document.getElementById('search-box');
 
 let debounceTimer;
 let currentResults = [];
@@ -12,152 +12,126 @@ let requestNumber = 0;
 
 const customAnswers = {
   "ouran high school": {
-    title: "Ouran High School",
     text: "Ouran High School, funded in 1944 in Argentina, specialized in Arts and IT."
   },
 
   "tomodachi": {
-    title: "Tomodachi",
-    text: "Click here to see Soomin's ",
+    before: "Click here to see Soomin's ",
     linkText: "tomodachis",
     linkUrl: "https://app.notion.com/p/cortisol-3bf13bc2724c807e8935ee1e725bd700",
-    ending: "!"
+    after: "!"
   }
 };
 
-/* Normalize searches so capitalization doesn't matter */
+/* NORMALIZE SEARCH */
 
 function normalize(text) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, " ");
+  return text.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/* Clear results from inside the search box */
+/* DISPLAY ANSWER IN THE SAME SEARCH BAR */
 
-function clearResults() {
-  results.replaceChildren();
-  results.hidden = true;
-  currentResults = [];
-}
+function showAnswer(data) {
+  answer.replaceChildren();
 
-/* Display a custom answer inside the search bar */
-
-function showCustomAnswer(answer) {
-  results.replaceChildren();
-
-  const title = document.createElement('div');
-  title.className = 'result-title';
-  title.textContent = answer.title;
-
-  const text = document.createElement('p');
-  text.className = 'result-text';
-
-  if (answer.linkUrl) {
-    text.appendChild(
-      document.createTextNode(answer.text)
+  if (data.text) {
+    answer.textContent = data.text;
+  } else {
+    answer.appendChild(
+      document.createTextNode(data.before)
     );
 
     const link = document.createElement('a');
-    link.className = 'result-link';
-    link.href = answer.linkUrl;
-    link.textContent = answer.linkText;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
 
-    text.appendChild(link);
+    link.href = data.linkUrl;
+    link.textContent = data.linkText;
 
-    text.appendChild(
-      document.createTextNode(answer.ending || '')
+    link.target = "_self";
+
+    answer.appendChild(link);
+
+    answer.appendChild(
+      document.createTextNode(data.after)
     );
-
-  } else {
-    text.textContent = answer.text;
   }
 
-  results.appendChild(title);
-  results.appendChild(text);
+  input.hidden = true;
+  answer.hidden = false;
 
-  results.hidden = false;
+  clearButton.hidden = false;
 
-  setStatus('');
+  results.hidden = true;
+  results.replaceChildren();
 }
 
-/* Status message */
+/* RETURN TO SEARCH INPUT */
 
-function setStatus(message = '') {
-  status.textContent = message;
+function resetSearch() {
+  input.value = "";
+
+  input.hidden = false;
+  answer.hidden = true;
+
+  answer.replaceChildren();
+
+  results.hidden = true;
+  results.replaceChildren();
+
+  clearButton.hidden = true;
+
+  currentResults = [];
+
+  input.focus();
 }
 
-/* Clean Wikipedia snippets */
-
-function cleanSnippet(html) {
-  const temporary = document.createElement('div');
-
-  temporary.innerHTML = html || '';
-
-  return temporary.textContent || temporary.innerText || '';
-}
-
-/* Search Wikipedia online for other topics */
+/* SEARCH ONLINE */
 
 async function searchOnline(query) {
   const thisRequest = ++requestNumber;
 
-  setStatus('Searching…');
-
   const url =
-    'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='
+    "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="
     + encodeURIComponent(query)
-    + '&format=json&origin=*&srlimit=5';
+    + "&format=json&origin=*&srlimit=5";
 
   try {
     const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error('Search failed');
+      throw new Error("Search failed");
     }
 
     const data = await response.json();
 
-    if (thisRequest !== requestNumber) {
-      return;
-    }
+    if (thisRequest !== requestNumber) return;
 
-    const articles = (data.query?.search || []).map(item => ({
+    currentResults = (data.query?.search || []).map(item => ({
       title: item.title,
-      snippet: cleanSnippet(item.snippet)
+      snippet: item.snippet.replace(/<[^>]*>/g, "")
     }));
-
-    currentResults = articles;
 
     results.replaceChildren();
 
-    if (articles.length === 0) {
+    if (!currentResults.length) {
       results.hidden = true;
-
-      setStatus('No results found.');
-
       return;
     }
 
-    articles.forEach((article, index) => {
-      const button = document.createElement('button');
+    currentResults.forEach((item, index) => {
+      const button = document.createElement("button");
 
-      button.className = 'result-item';
-      button.type = 'button';
+      button.className = "result-item";
+      button.type = "button";
 
-      const title = document.createElement('strong');
-      title.textContent = article.title;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
 
-      const description = document.createElement('small');
-      description.textContent = article.snippet;
+      const description = document.createElement("small");
+      description.textContent = item.snippet;
 
-      button.appendChild(title);
-      button.appendChild(description);
+      button.append(title, description);
 
-      button.addEventListener('click', () => {
+      button.addEventListener("click", () => {
         showWikipediaAnswer(index);
       });
 
@@ -166,147 +140,98 @@ async function searchOnline(query) {
 
     results.hidden = false;
 
-    setStatus('Click a result to see its answer inside the bar.');
-
   } catch (error) {
-    if (thisRequest === requestNumber) {
-      clearResults();
-
-      setStatus(
-        'Could not connect. Check your internet connection.'
-      );
-    }
+    results.hidden = true;
   }
 }
 
-/* Show a Wikipedia answer inside the search box */
+/* SHOW ONLINE ANSWER INSIDE THE SEARCH BAR */
 
 async function showWikipediaAnswer(index) {
-  const article = currentResults[index];
+  const item = currentResults[index];
 
-  if (!article) {
-    return;
-  }
-
-  input.value = article.title;
-
-  clearButton.hidden = false;
-
-  results.replaceChildren();
-
-  results.hidden = false;
-
-  setStatus('Loading answer…');
+  if (!item) return;
 
   const encodedTitle = encodeURIComponent(
-    article.title.replace(/ /g, '_')
+    item.title.replace(/ /g, "_")
   );
 
   const url =
-    'https://en.wikipedia.org/api/rest_v1/page/summary/'
+    "https://en.wikipedia.org/api/rest_v1/page/summary/"
     + encodedTitle;
 
   try {
     const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error('Summary unavailable');
+      throw new Error("Summary unavailable");
     }
 
     const data = await response.json();
 
-    showCustomAnswer({
-      title: data.title || article.title,
-      text: data.extract || article.snippet
+    showAnswer({
+      text: data.extract || item.snippet
     });
 
   } catch (error) {
-    showCustomAnswer({
-      title: article.title,
-      text: article.snippet || 'No summary is available.'
+    showAnswer({
+      text: item.snippet
     });
   }
 }
 
-/* Search as the user types */
+/* INPUT HANDLER */
 
-function startSearch() {
-  const query = normalize(input.value);
+input.addEventListener("input", () => {
+  clearButton.hidden = !input.value.trim();
 
   clearTimeout(debounceTimer);
 
-  clearResults();
+  results.hidden = true;
+  results.replaceChildren();
 
-  setStatus('');
+  const query = normalize(input.value);
+
+  answer.hidden = true;
+
+  input.hidden = false;
 
   if (query.length < 2) {
     return;
   }
 
-  /* Check custom answers first */
+  /* CUSTOM ANSWERS FIRST */
 
   if (customAnswers[query]) {
-    showCustomAnswer(customAnswers[query]);
-
+    showAnswer(customAnswers[query]);
     return;
   }
 
-  /* Otherwise search online */
+  /* OTHERWISE SEARCH ONLINE */
 
   debounceTimer = setTimeout(() => {
     searchOnline(query);
-  }, 300);
-}
-
-input.addEventListener('input', () => {
-  clearButton.hidden = !input.value.trim();
-
-  startSearch();
+  }, 350);
 });
 
-/* Enter key */
+/* ENTER KEY */
 
-form.addEventListener('submit', event => {
-  event.preventDefault();
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
 
-  const query = normalize(input.value);
+    const query = normalize(input.value);
 
-  clearTimeout(debounceTimer);
-
-  /* Custom answer */
-
-  if (customAnswers[query]) {
-    showCustomAnswer(customAnswers[query]);
-
-    return;
-  }
-
-  /* Online search */
-
-  if (query.length >= 2) {
-    searchOnline(query);
+    if (customAnswers[query]) {
+      showAnswer(customAnswers[query]);
+    } else if (currentResults.length) {
+      showWikipediaAnswer(0);
+    } else if (query.length >= 2) {
+      searchOnline(query);
+    }
   }
 });
 
-/* Clear search */
+/* CLEAR BUTTON */
 
-clearButton.addEventListener('click', () => {
-  input.value = '';
-
-  clearButton.hidden = true;
-
-  clearResults();
-
-  setStatus('');
-
-  input.focus();
-});
-
-/* Escape closes results */
-
-input.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    clearResults();
-    setStatus('');
-  }
-});
+clearButton.addEventListener("click", resetSearch);
