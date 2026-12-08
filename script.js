@@ -53,7 +53,7 @@ function showAnswer(data) {
 
     link.href = data.linkUrl;
     link.textContent = data.linkText;
-    link.target = "_top";
+    link.target = "_blank";
 
     answer.appendChild(link);
 
