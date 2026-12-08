@@ -16,8 +16,8 @@ const customAnswers = {
   },
 
   "tomodachi": {
-    before: "Click here to see Soomin's ",
-    linkText: "tomodachis",
+    before: "Click here to see Soomin's tomodachis",
+    linkText: "here",
     linkUrl: "https://app.notion.com/p/43013bc2724c8078b785cb30069b4b5c",
     after: "!"
   }
